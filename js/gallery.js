@@ -1,4 +1,7 @@
 export function buildGallery({ stage, railNav, arsenal }) {
+  const deck = document.createElement('div');
+  deck.className = 'deck';
+
   const cards = [];
   const groups = [];
   const links = [];
@@ -13,66 +16,42 @@ export function buildGallery({ stage, railNav, arsenal }) {
     railNav.append(link);
     links.push(link);
 
-    const heading = document.createElement('h2');
-    heading.className = 'group-title';
-    heading.textContent = group.category;
-
-    const list = document.createElement('div');
-    list.className = 'weapon-list';
-
     const start = index;
     const groupIndex = groups.length;
 
     for (const weapon of group.weapons) {
-      const card = createCard(weapon, group.category, groupIndex, index);
-      list.append(card.el);
+      const card = createCard(weapon, groupIndex);
+      deck.append(card.el);
       cards.push(card);
       index++;
     }
 
-    const section = document.createElement('section');
-    section.className = 'group';
-    section.id = group.key;
-    section.append(heading, list);
-    stage.append(section);
-
-    groups.push({ el: section, start, end: index - 1 });
+    groups.push({ start, end: index - 1 });
   }
 
+  stage.append(deck);
   return { cards, groups, links };
 }
 
-function createCard(weapon, category, groupIndex, index) {
+function createCard(weapon, groupIndex) {
   const el = document.createElement('article');
-  el.className = 'weapon';
-
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'weapon-trigger';
-  btn.dataset.i = String(index);
-  btn.setAttribute('aria-label', weapon.name);
+  el.className = 'card';
 
   const img = document.createElement('img');
-  img.className = 'weapon-media';
+  img.className = 'card-img';
   img.alt = weapon.name;
   img.decoding = 'async';
   img.loading = 'lazy';
   img.addEventListener('load', () => img.classList.add('is-loaded'), { once: true });
-  img.addEventListener('error', () => img.classList.add('is-loaded'), { once: true });
   img.src = weapon.img;
 
   const scrim = document.createElement('div');
-  scrim.className = 'weapon-scrim';
-
-  const bevel = document.createElement('div');
-  bevel.className = 'weapon-bevel';
+  scrim.className = 'card-scrim';
 
   const name = document.createElement('span');
-  name.className = 'weapon-name';
+  name.className = 'card-name';
   name.textContent = weapon.name;
 
-  btn.append(img, scrim, bevel, name);
-  el.append(btn);
-
-  return { el, groupIndex, focus: 0, top: 0, height: 0, name: weapon.name, img: weapon.img, category };
+  el.append(img, scrim, name);
+  return { el, name: weapon.name, groupIndex };
 }
