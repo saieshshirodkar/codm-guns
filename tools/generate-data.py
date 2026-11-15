@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Rebuild js/data.js from the images sitting in assets/.
+
+    python3 tools/generate-data.py
+
+Display names come from the filenames. Files listed in NAMES below use their
+curated spelling; anything else falls back to a name derived from the filename
+itself, so dropping new images into an assets/<Folder>/ directory is enough -
+run this and the site picks them up.
+
+Filenames are never renamed or modified. Only js/data.js is written.
+"""
+
+import json
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ASSETS = os.path.join(ROOT, "assets")
+OUT = os.path.join(ROOT, "js", "data.js")
+
+# category key -> folder name inside assets/
+CATEGORIES = [
+    ("assault-rifles", "Assault rifles"),
+    ("snipers", "Snipers"),
+    ("lmg", "LMG"),
+    ("smg", "SMG"),
+    ("shotgun", "Shotgun"),
+    ("marksman", "Marksman"),
+]
+
+# exact filename stem -> display name
+NAMES = {
+    # Assault rifles
+    "01_AR_Type 25": "Type 25",
+    "02_AR_M16": "M16",
+    "03_AR_AK117": "AK117",
+    "04_AR_AK-47": "AK-47",
+    "05_AR_ASM10": "ASM10",
+    "06_AR_M4": "M4",
+    "07_AR_BK57": "BK57",
+    "08_AR_LK24": "LK24",
+    "09_AR_ICR-1": "ICR-1",
+    "10_AR_Man-O-War": "Man-O-War",
+    "11_AR_KN-44": "KN-44",
+    "12_AR_HBRa3": "HBRa3",
+    "13_AR_HVK-30": "HVK-30",
+    "14_AR_DR-H": "DR-H",
+    "15_AR_Peacekeeper_MK2": "Peacekeeper MK2",
+    "16_AR_FF_.556": "FF .556",
+    "17_AR_AS_VAL": "AS VAL",
+    "18_AR_CR-56_AMAX": "CR-56 AMAX",
+    "19_AR_M13": "M13",
+    "20_AR_Swordfish": "Swordfish",
+    "21_AR_Kilo_141": "Kilo 141",
+    "22_AR_Oden": "Oden",
+    "23_AR_Krig_6": "Krig 6",
+    "24_AR_EM2": "EM2",
+    "25_AR_Maddox": "Maddox",
+    "26_AR_FFAR_1": "FFAR-1",
+    "27_AR_Grau_5.56": "Grau 5.56",
+    "28_AR_Groza": "Groza",
+    "29_AR_Type_19": "Type 19",
+    "30_AR_BP50": "BP50",
+    "31_AR_LAG_53": "LAG-53",
+    # Snipers
+    "01_SR_XPR-50": "XPR-50",
+    "02_SR_Arctic_.50": "Arctic .50",
+    "03_SR_M21_EBR": "M21 EBR",
+    "04_SR_DL_Q33": "DL Q33",
+    "05_SR_Locus": "Locus",
+    "06_SR_NA-45": "NA-45",
+    "07_SR_Outlaw": "Outlaw",
+    "08_SR_Rytec_AMR": "Rytec AMR",
+    "09_SR_SVD": "SVD",
+    "10_SR_Koshka": "Koshka",
+    "11_SR_ZRG_20mm": "ZRG 20mm",
+    "12_SR_HDR": "HDR",
+    "13_SR_LW3-Tundra": "LW3-Tundra",
+    "14_SR_3-Line_Rifle": "3-Line Rifle",
+    # LMG
+    "01_LMG_S36": "S36",
+    "02_LMG_UL736": "UL736",
+    "03_LMG_RPD": "RPD",
+    "04_LMG_M4LMG": "M4 LMG",
+    "05_LMG_Chopper": "Chopper",
+    "06_LMG_Holger_26": "Holger 26",
+    "07_LMG_Hades": "Hades",
+    "08_LMG_PKM": "PKM",
+    "09_LMG_Dingo": "Dingo",
+    "10_LMG_Bruen_MK9": "Bruen MK9",
+    "11_LMG_MG42": "MG42",
+    "12_LMG_RAAL_MG": "RAAL MG",
+}
+
+
+def derive_name(stem):
+    """Fallback display name for a filename with no curated entry.
+
+    '13_SMG_QQ9' -> 'QQ9'   '14_SR_3-Line_Rifle' -> '3-Line Rifle'
+    """
+    s = re.sub(r"^\d+_[A-Za-z]+_", "", stem)
+    return s.replace("_", " ").strip()
+
+
+def main():
+    if not os.path.isdir(ASSETS):
+        raise SystemExit("no assets/ directory at " + ASSETS)
+
+    groups = []
+    derived = []
+
+    for key, folder in CATEGORIES:
+        dirpath = os.path.join(ASSETS, folder)
+        if not os.path.isdir(dirpath):
+            continue
+
+        files = sorted(
+            f for f in os.listdir(dirpath)
+            if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))
+        )
+
+        weapons = []
+        for fname in files:
+            stem = os.path.splitext(fname)[0]
+            display = NAMES.get(stem)
+            if display is None:
+                display = derive_name(stem)
+                derived.append(fname)
+
+            rel = os.path.relpath(os.path.join(dirpath, fname), ROOT)
+            rel = rel.replace(os.sep, "/").replace(" ", "%20")
+
+            weapons.append({"name": display, "file": fname, "img": rel})
+
+        if weapons:
+            groups.append({"key": key, "category": folder, "weapons": weapons})
+
+    total = sum(len(g["weapons"]) for g in groups)
+
+    lines = [
+        "export const ARSENAL = " + json.dumps(groups, indent=2, ensure_ascii=False) + ";",
+        "",
+        "",
+    ]
+
+    with open(OUT, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines))
+
+    for g in groups:
+        print("  %-16s %2d" % (g["category"], len(g["weapons"])))
+    print("total:", total)
+
+    if derived:
+        print("\nname derived from filename (add to NAMES to curate):")
+        for f in derived:
+            print("  " + f)
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

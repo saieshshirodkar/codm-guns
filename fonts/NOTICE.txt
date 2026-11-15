@@ -1,0 +1,11 @@
+Hitmarker — Call of Duty brand typeface
+Source: https://brand.callofduty.com/typography/typeface
+Retrieved 2026-11-15 from the official Activision download
+(https://www.callofduty.com/cdn/brand/HitmarkerFonts.zip, release 18082023_Hitmarker).
+
+Files
+  HitmarkerText-VF.woff2        Text/VF — variable weight 400-700
+  HitmarkerCondensed-Bold.woff2  Display/Condensed — static bold
+
+Designed by NaN for Koto, Activision's Call of Duty rebrand (2023).
+Usage terms: see https://brand.callofduty.com/typography/typeface
