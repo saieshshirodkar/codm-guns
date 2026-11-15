@@ -1,5 +1,14 @@
-export function buildGallery({ stage, arsenal }) {
+export function buildGallery({ stage, railNav, arsenal }) {
+  const links = new Map();
+
   for (const group of arsenal) {
+    const link = document.createElement('a');
+    link.href = '#' + group.key;
+    link.className = 'rail-link';
+    link.textContent = group.category;
+    railNav.append(link);
+    links.set(group.key, link);
+
     const section = document.createElement('section');
     section.className = 'group';
     section.id = group.key;
@@ -18,6 +27,8 @@ export function buildGallery({ stage, arsenal }) {
     section.append(title, shots);
     stage.append(section);
   }
+
+  return { links };
 }
 
 function createShot(weapon) {
