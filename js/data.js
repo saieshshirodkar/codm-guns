@@ -1,7 +1,7 @@
 export const ARSENAL = [
   {
     "key": "assault-rifles",
-    "category": "Assault rifles",
+    "category": "Assault Rifle",
     "weapons": [
       {
         "name": "Type 25",
@@ -224,7 +224,7 @@ export const ARSENAL = [
   },
   {
     "key": "snipers",
-    "category": "Snipers",
+    "category": "Sniper",
     "weapons": [
       {
         "name": "XPR-50",

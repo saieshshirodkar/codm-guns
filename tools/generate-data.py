@@ -30,6 +30,12 @@ CATEGORIES = [
     ("marksman", "Marksman"),
 ]
 
+# folder name -> displayed label, matches the in-game weapon class names
+CATEGORY_LABELS = {
+    "Assault rifles": "Assault Rifle",
+    "Snipers": "Sniper",
+}
+
 # exact filename stem -> display name
 NAMES = {
     # Assault rifles
@@ -213,7 +219,11 @@ def main():
             weapons.append(entry)
 
         if weapons:
-            groups.append({"key": key, "category": folder, "weapons": weapons})
+            groups.append({
+                "key": key,
+                "category": CATEGORY_LABELS.get(folder, folder),
+                "weapons": weapons,
+            })
 
     total = sum(len(g["weapons"]) for g in groups)
 
