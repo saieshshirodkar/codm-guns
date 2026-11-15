@@ -104,6 +104,55 @@ def derive_name(stem):
     return s.replace("_", " ").strip()
 
 
+def jpeg_size(path):
+    with open(path, "rb") as fh:
+        if fh.read(2) != b"\xff\xd8":
+            return None
+        fh.seek(0)
+        while True:
+            byte = fh.read(1)
+            if not byte:
+                return None
+            if byte != b"\xff":
+                continue
+            while byte == b"\xff":
+                byte = fh.read(1)
+                if not byte:
+                    return None
+            marker = byte[0]
+            if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:
+                continue
+            head = fh.read(2)
+            if len(head) < 2:
+                return None
+            length = int.from_bytes(head, "big")
+            if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
+                          0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+                fh.read(1)
+                height = int.from_bytes(fh.read(2), "big")
+                width = int.from_bytes(fh.read(2), "big")
+                return width, height
+            if length < 2:
+                return None
+            fh.seek(length - 2, 1)
+
+
+def png_size(path):
+    with open(path, "rb") as fh:
+        head = fh.read(24)
+    if head[:8] != b"\x89PNG\r\n\x1a\n":
+        return None
+    return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+
+
+def image_size(path):
+    if path.lower().endswith((".jpg", ".jpeg")):
+        return jpeg_size(path)
+    if path.lower().endswith(".png"):
+        return png_size(path)
+    return None
+
+
 def main():
     if not os.path.isdir(ASSETS):
         raise SystemExit("no assets/ directory at " + ASSETS)
@@ -132,7 +181,12 @@ def main():
             rel = os.path.relpath(os.path.join(dirpath, fname), ROOT)
             rel = rel.replace(os.sep, "/").replace(" ", "%20")
 
-            weapons.append({"name": display, "file": fname, "img": rel})
+            size = image_size(os.path.join(dirpath, fname))
+            entry = {"name": display, "file": fname, "img": rel}
+            if size:
+                entry["w"], entry["h"] = size
+
+            weapons.append(entry)
 
         if weapons:
             groups.append({"key": key, "category": folder, "weapons": weapons})

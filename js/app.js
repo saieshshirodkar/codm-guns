@@ -10,6 +10,7 @@ const { links } = buildGallery({
 const sections = [...document.querySelectorAll('.group')];
 const railLinks = [...links.values()];
 let active = null;
+let ticking = false;
 
 function update() {
   const line = innerHeight * 0.3;
@@ -25,12 +26,21 @@ function update() {
   railLinks.forEach((link) => link.classList.toggle('active', link.hash === '#' + current.id));
 }
 
-addEventListener('scroll', update, { passive: true });
+function onScroll() {
+  if (ticking) return;
+  ticking = true;
+  requestAnimationFrame(() => {
+    ticking = false;
+    update();
+  });
+}
+
+addEventListener('scroll', onScroll, { passive: true });
 addEventListener('resize', update, { passive: true });
 
 history.scrollRestoration = 'manual';
 addEventListener('load', () => {
-  window.scrollTo({ top: 0, behavior: 'instant' });
+  if (!location.hash) window.scrollTo({ top: 0, behavior: 'instant' });
   update();
 });
 
