@@ -14,6 +14,7 @@ const { cards, groups, links } = buildGallery({
 
 const deck = createDeck({
   cards,
+  spacer: document.getElementById('spacer'),
   onChange(card) {
     live.textContent = card.name;
     links.forEach((link, i) => link.classList.toggle('active', i === card.groupIndex));
