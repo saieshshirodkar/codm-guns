@@ -44,6 +44,7 @@ function createShot(weapon, first) {
   if (weapon.w && weapon.h) {
     img.width = weapon.w;
     img.height = weapon.h;
+    img.style.aspectRatio = weapon.w + ' / ' + weapon.h;
   }
   if (first) img.fetchPriority = 'high';
   img.addEventListener('load', () => img.classList.add('is-loaded'), { once: true });

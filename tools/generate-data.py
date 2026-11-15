@@ -145,11 +145,35 @@ def png_size(path):
     return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
 
 
+def webp_size(path):
+    with open(path, "rb") as fh:
+        head = fh.read(30)
+    if head[:4] != b"RIFF" or head[8:12] != b"WEBP":
+        return None
+    chunk = head[12:16]
+    if chunk == b"VP8X":
+        return (
+            int.from_bytes(head[24:27], "little") + 1,
+            int.from_bytes(head[27:30], "little") + 1,
+        )
+    if chunk == b"VP8 ":
+        return (
+            int.from_bytes(head[26:28], "little") & 0x3FFF,
+            int.from_bytes(head[28:30], "little") & 0x3FFF,
+        )
+    if chunk == b"VP8L":
+        bits = int.from_bytes(head[21:25], "little")
+        return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+    return None
+
+
 def image_size(path):
     if path.lower().endswith((".jpg", ".jpeg")):
         return jpeg_size(path)
     if path.lower().endswith(".png"):
         return png_size(path)
+    if path.lower().endswith(".webp"):
+        return webp_size(path)
     return None
 
 
