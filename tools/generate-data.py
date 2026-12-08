@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild js/data.js from the images sitting in assets/.
+"""Rebuild solid/src/data.ts from the images sitting in assets/.
 
     python3 tools/generate-data.py
 
@@ -8,11 +8,11 @@ curated spelling; anything else falls back to a name derived from the filename
 itself, so dropping new images into an assets/<Folder>/ directory is enough -
 run this and the site picks them up.
 
-Filenames are never renamed or modified. js/data.js is written, and when the
-solid/ port is present it is synced from the same scan: solid/src/data.ts,
-solid/src/styles.css (derived from css/style.css), solid/public/assets and
-solid/public/fonts copies, and the hero-image preload in both index.html
-files. Run from the repo root; the formatting step needs bun on PATH.
+Filenames are never renamed or modified. assets/ and fonts/ at the repo root
+are the canonical copies; this writes solid/src/data.ts, copies assets/ and
+fonts/ into solid/public/, and retargets the hero-image preload in
+solid/index.html at the first weapon. Run from the repo root; the formatting
+step needs bun on PATH.
 """
 
 import json
@@ -24,7 +24,6 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "assets")
-OUT = os.path.join(ROOT, "js", "data.js")
 SOLID = os.path.join(ROOT, "solid")
 SOLID_SRC = os.path.join(SOLID, "src")
 
@@ -256,20 +255,12 @@ def sync_solid(groups):
     data_ts = os.path.join(SOLID_SRC, "data.ts")
     write_solid_data(groups, data_ts)
 
-    styles_src = os.path.join(ROOT, "css", "style.css")
-    styles_out = os.path.join(SOLID_SRC, "styles.css")
-    with open(styles_src, encoding="utf-8") as fh:
-        css = fh.read().replace('url("../fonts/', 'url("/fonts/')
-    with open(styles_out, "w", encoding="utf-8") as fh:
-        fh.write(css)
-
     first_img = groups[0]["weapons"][0]["img"] if groups else None
-    patch_hero_preload(os.path.join(ROOT, "index.html"), first_img)
     patch_hero_preload(os.path.join(SOLID, "index.html"), first_img)
 
     if shutil.which("bun"):
         result = subprocess.run(
-            ["bun", "x", "oxfmt", "--write", data_ts, styles_out],
+            ["bun", "x", "oxfmt", "--write", data_ts],
             cwd=ROOT,
             capture_output=True,
             text=True,
@@ -317,7 +308,7 @@ def main():
             )
 
             size = image_size(os.path.join(dirpath, fname))
-            entry = {"name": display, "file": fname, "img": rel}
+            entry = {"name": display, "img": rel}
             if size:
                 entry["w"], entry["h"] = size
 
@@ -331,15 +322,6 @@ def main():
             })
 
     total = sum(len(g["weapons"]) for g in groups)
-
-    lines = [
-        "export const ARSENAL = " + json.dumps(groups, indent=2, ensure_ascii=False) + ";",
-        "",
-        "",
-    ]
-
-    with open(OUT, "w", encoding="utf-8") as fh:
-        fh.write("\n".join(lines))
 
     if os.path.isdir(SOLID_SRC):
         sync_solid(groups)

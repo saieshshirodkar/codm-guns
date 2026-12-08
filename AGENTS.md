@@ -3,23 +3,17 @@
 A static showcase of 57 Call of Duty: Mobile loadouts — the user's own
 unlocked gold camo gunsmith screenshots, grouped by weapon class.
 
-The root site has no framework, no build step and no dependencies. Open it with
-any static server. The `solid/` port below uses Vite and bun.
+One implementation only: a Vite + TypeScript + SolidJS app in `solid/`,
+deployed at https://saiesh-arsenal.vercel.app. The hand-written vanilla copy
+that used to live at the root alongside it drifted from the Solid version in
+behaviour, so it was deleted. Do not resurrect a second implementation.
+`assets/` and `fonts/` at the root stay as the canonical copies; the generator
+syncs them into `solid/public/` because Vercel does not upload symlink
+targets, so the deploy needs real files there. Vercel deploys are CLI-driven
+from `solid/` (linked project `saiesh-arsenal`); `solid/vercel.json` pins the
+build to bun and `dist/` for dashboard builds.
 
 ## Run it
-
-```bash
-python3 -m http.server 8000
-# http://127.0.0.1:8000/
-```
-
-ES modules need a server. `file://` will not work.
-
-## Solid port (live)
-
-`solid/` is a Vite + TypeScript + SolidJS build of the same page. It is the
-version deployed at https://saiesh-arsenal.vercel.app. The static site above
-stays as the source of truth for assets and generated data.
 
 ```bash
 cd solid
@@ -28,32 +22,33 @@ bun run dev
 bun run build          # typecheck + Vite build into solid/dist
 bun run lint           # oxlint, type-aware
 bun run format:check   # oxfmt
+bun run preview        # serve the production build locally
+vercel deploy --prod   # production deploy, run from solid/
 ```
-
-`solid/public/assets` and `solid/public/fonts` are copies of the repo folders;
-Vercel does not upload symlink targets, so the deploy needs real files. The
-generator refreshes them along with `solid/src/data.ts` (typed `js/data.js`
-minus the unused `file` field), `solid/src/styles.css` (derived from
-`css/style.css` with the font paths rewritten), and the hero-image preload in
-both `index.html` files. `solid/vercel.json` pins the build to bun and `dist/`.
 
 ## Layout
 
 ```
-index.html            markup only, 28 lines
-css/style.css         all styles, 372 lines
-js/
-  app.js              bootstrap, rail scroll-spy, 47 lines
-  gallery.js          builds the sections and figures, 67 lines
-  data.js             GENERATED, do not hand-edit
-tools/generate-data.py  rebuilds data.js from assets/ and syncs solid/
-fonts/                self-hosted Hitmarker woff2 + NOTICE.txt
-assets/               the images, one folder per weapon class
+assets/               the images, one folder per weapon class (canonical)
+fonts/                self-hosted Hitmarker woff2 + NOTICE.txt (canonical)
+solid/
+  index.html          markup, font and hero preloads
+  src/
+    main.tsx          renders App into #root
+    App.tsx           layout, rail scroll-spy, image observer
+    styles.css        all styles
+    data.ts           GENERATED, do not hand-edit
+  public/
+    assets/           GENERATED copy of ../assets, synced by the generator
+    fonts/            GENERATED copy of ../fonts, synced by the generator
+tools/generate-data.py  rebuilds solid/src/data.ts from assets/ and syncs
+                        the solid/public copies
+tools/test_generate_data.py  unit tests for the generator's parsers
 reference/            the original design file this was built from
 ```
 
-`js/data.js` is emitted by the generator. Edit `tools/generate-data.py`
-instead, then re-run it.
+`solid/src/data.ts` is emitted by the generator. Edit
+`tools/generate-data.py` instead, then re-run it.
 
 ## Adding weapons
 
@@ -61,14 +56,13 @@ instead, then re-run it.
    `NN_CLASS_Name.JPG` — `01_AR_M16.JPG`, `02_SR_Locus.JPG`. The number is the
    display order, the prefix is the class, the rest is the weapon.
 2. Run `python3 tools/generate-data.py`. It rescans `assets/`, reads the pixel
-   dimensions out of the image headers, and rewrites `js/data.js`.
+   dimensions out of the image headers, rewrites `solid/src/data.ts`, copies
+   `assets/` and `fonts/` into `solid/public/`, and retargets the hero-image
+   preload in `solid/index.html` at the new first image.
 3. If the weapon name in the filename reads badly, add its stem to `NAMES` in
    the generator. Unmapped names get derived from the filename automatically
    and are printed back so you can curate them.
-4. That one generator run also writes `solid/src/data.ts`, derives
-   `solid/src/styles.css`, copies `assets/` and `fonts/` into
-   `solid/public/`, and retargets both hero preloads at the new first image.
-   Commit everything it touched.
+4. Commit everything the generator touched, together with the new images.
 
 Empty folders for the classes not yet added: `assets/SMG/`, `assets/Shotgun/`,
 `assets/Marksman/`. The generator skips empty folders, so nothing breaks.
@@ -100,7 +94,7 @@ stripped of their OpenType features, so the woff2 files are served from
 
 ## Colour tokens
 
-`css/style.css` is three tiers, in this order. Components only ever read
+`solid/src/styles.css` is three tiers, in this order. Components only ever read
 semantic or component tokens, never primitives.
 
 1. **Primitives** — raw values, `--p-canvas`, `--p-ink-100`, `--p-gold`
@@ -139,7 +133,9 @@ builds the surface scale; shadows do not read on a dark background.
 - Only `opacity` and `transform` get animated.
 - Every `<img>` gets `width`, `height` and an inline `aspect-ratio` from the
   generator's data, plus `alt`. The first image is eager with
-  `fetchpriority="high"`, the rest are lazy.
+  `fetchpriority="high"`; the rest get their `src` from an
+  `IntersectionObserver` with a 2000px root margin, so scrolling never
+  outruns the downloads.
 - Images get an `error` handler so a 404 renders a visible surface instead
   of an invisible hole.
 - `user-select: none` globally, text selection is off by design.
@@ -151,27 +147,31 @@ builds the surface scale; shadows do not read on a dark background.
 
 ## Gotchas
 
-- **`js/data.js` is generated.** Editing it by hand gets overwritten on the
-  next generator run.
+- **`solid/src/data.ts` is generated.** Editing it by hand gets overwritten on
+  the next generator run. The copies under `solid/public/` are generated too;
+  edit the root `assets/` and `fonts/`, never the copies.
 - **Refresh returns to the top.** `history.scrollRestoration = 'manual'` plus
-  a reset on load, unless the URL has a hash — deep links to a category
+  a reset on mount, unless the URL has a hash — deep links to a category
   survive a reload.
-- **The rail is a scroll-spy.** `js/app.js` picks the last section whose top
-  passes 30% down the viewport and marks that link active. It reads
+- **The rail is a scroll-spy.** `solid/src/App.tsx` picks the last section
+  whose top passes 30% down the viewport and marks that link active. It reads
   `getBoundingClientRect` on scroll, rAF-batched, so keep it that way.
 - **The rail label and the folder name differ.** `assets/Assault rifles/`
   displays as "Assault Rifle", matching the in-game class names. The mapping
   is `CATEGORY_LABELS` in the generator.
 - **`assets/` paths are URL-encoded** with `%20` for the space in
   "Assault rifles". The generator handles this.
-- **Browser caching bites.** Chrome caches ES modules aggressively. After
-  changing `js/data.js` or `js/gallery.js`, hard-reload, or the old module
-  keeps serving and the change appears not to have applied.
+- **Deploys are CLI-driven.** `solid/` is linked to the `saiesh-arsenal`
+  Vercel project, but the git repo is not connected, so push alone deploys
+  nothing. Run `vercel deploy --prod` from `solid/` after pushing.
 
 ## Git
 
 Linear history, one commit per meaningful change. Commit generated
-`js/data.js` together with the asset change that caused it.
+`solid/src/data.ts` and the `solid/public/` copies together with the asset
+change that caused them. The repo uses SHA-256 object format; the GitHub repo
+`saieshshirodkar/codm-guns` is SHA-256 too, so pushes must come from a
+SHA-256 clone.
 
 ```
 git add -A && git commit -m "..."
