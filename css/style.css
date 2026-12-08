@@ -63,7 +63,7 @@
     transparent 74%
   );
 
-  --rail-bg: rgba(29, 33, 26, 0.82);
+  --rail-bg: color-mix(in srgb, var(--color-bg-glow) 82%, transparent);
   --rail-border: var(--color-border-subtle);
 
   --gap: 24px;
@@ -315,7 +315,7 @@ img {
   }
 
   .rail-link {
-    padding: 4px 0;
+    padding: 10px 0;
     white-space: nowrap;
     border-left: 0;
     border-bottom: 2px solid transparent;
@@ -332,7 +332,7 @@ img {
 
   .group {
     margin-top: 52px;
-    scroll-margin-top: 96px;
+    scroll-margin-top: 112px;
   }
 
   .group-title {

@@ -10,34 +10,56 @@ export default function App() {
     history.scrollRestoration = "manual";
     if (!location.hash) window.scrollTo({ top: 0, behavior: "instant" });
 
+    const sections = arsenal.map((group) => document.getElementById(group.key));
+    const nav = document.getElementById("rail-nav");
     let ticking = false;
+    let raf = 0;
+    let previous = "";
     const update = () => {
       ticking = false;
       const line = window.innerHeight * 0.3;
       let current = arsenal[0]?.key ?? "";
 
-      for (const group of arsenal) {
-        const section = document.getElementById(group.key);
+      for (let i = 0; i < arsenal.length; i++) {
+        const section = sections[i];
         if (!section) break;
-        if (section.getBoundingClientRect().top <= line) current = group.key;
+        if (section.getBoundingClientRect().top <= line) current = arsenal[i].key;
         else break;
       }
 
       setActive(current);
+      if (current !== previous) {
+        previous = current;
+        const link = nav?.querySelector<HTMLAnchorElement>(`a[href="#${CSS.escape(current)}"]`);
+        if (
+          link &&
+          nav &&
+          nav.scrollWidth > nav.clientWidth &&
+          matchMedia("(max-width: 1300px)").matches
+        ) {
+          const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          link.scrollIntoView({
+            block: "nearest",
+            inline: "center",
+            behavior: reduced ? "auto" : "smooth",
+          });
+        }
+      }
     };
     const onScroll = () => {
       if (ticking) return;
       ticking = true;
-      requestAnimationFrame(update);
+      raf = requestAnimationFrame(update);
     };
 
     addEventListener("scroll", onScroll, { passive: true });
-    addEventListener("resize", update, { passive: true });
+    addEventListener("resize", onScroll, { passive: true });
     update();
 
     onCleanup(() => {
+      cancelAnimationFrame(raf);
       removeEventListener("scroll", onScroll);
-      removeEventListener("resize", update);
+      removeEventListener("resize", onScroll);
     });
   });
 
@@ -94,7 +116,7 @@ function Shot(props: { weapon: Weapon; priority: boolean }) {
   return (
     <figure class="shot">
       <img
-        alt={props.weapon.name}
+        alt=""
         decoding="async"
         loading={props.priority ? "eager" : "lazy"}
         fetchpriority={props.priority ? "high" : "auto"}
@@ -107,7 +129,10 @@ function Shot(props: { weapon: Weapon; priority: boolean }) {
         }
         classList={{ "is-loaded": loaded(), "is-failed": failed() }}
         onLoad={() => setLoaded(true)}
-        onError={() => setFailed(true)}
+        onError={() => {
+          setFailed(true);
+          setLoaded(true);
+        }}
         src={props.weapon.img}
       />
       <figcaption title={props.weapon.name} translate="no">

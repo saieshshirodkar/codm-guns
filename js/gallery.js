@@ -38,7 +38,7 @@ function createShot(weapon, first) {
   figure.className = 'shot';
 
   const img = document.createElement('img');
-  img.alt = weapon.name;
+  img.alt = '';
   img.decoding = 'async';
   img.loading = first ? 'eager' : 'lazy';
   if (weapon.w && weapon.h) {
