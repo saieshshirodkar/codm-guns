@@ -3,7 +3,8 @@
 A static showcase of 57 Call of Duty: Mobile loadouts — the user's own
 unlocked gold camo gunsmith screenshots, grouped by weapon class.
 
-No framework, no build step, no dependencies. Open it with any static server.
+The root site has no framework, no build step and no dependencies. Open it with
+any static server. The `solid/` port below uses Vite and bun.
 
 ## Run it
 
@@ -13,6 +14,26 @@ python3 -m http.server 8000
 ```
 
 ES modules need a server. `file://` will not work.
+
+## Solid port (live)
+
+`solid/` is a Vite + TypeScript + SolidJS build of the same page. It is the
+version deployed at https://saiesh-arsenal.vercel.app. The static site above
+stays as the source of truth for assets and generated data.
+
+```bash
+cd solid
+bun install
+bun run dev
+bun run build          # typecheck + Vite build into solid/dist
+bun run lint           # oxlint, type-aware
+bun run format:check   # oxfmt
+```
+
+`solid/public/assets` and `solid/public/fonts` are copies of the repo folders;
+Vercel does not upload symlink targets, so the deploy needs real files. Refresh
+them and `solid/src/data.ts` (typed `js/data.js` minus the unused `file` field)
+when weapons are added. `solid/vercel.json` pins the build to bun and `dist/`.
 
 ## Layout
 
@@ -42,7 +63,8 @@ instead, then re-run it.
 3. If the weapon name in the filename reads badly, add its stem to `NAMES` in
    the generator. Unmapped names get derived from the filename automatically
    and are printed back so you can curate them.
-4. Commit the regenerated `js/data.js` alongside the new images.
+4. Copy the new images into `solid/public/assets/`, mirror the data into
+   `solid/src/data.ts` as typed data, then commit all of it.
 
 Empty folders for the classes not yet added: `assets/SMG/`, `assets/Shotgun/`,
 `assets/Marksman/`. The generator skips empty folders, so nothing breaks.

@@ -1,0 +1,26 @@
+{
+  "name": "saiesh-arsenal-solid",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --type-aware --type-check --deny-warnings src vite.config.ts",
+    "format": "oxfmt --write src index.html vite.config.ts package.json tsconfig.json vercel.json",
+    "format:check": "oxfmt --check src index.html vite.config.ts package.json tsconfig.json vercel.json",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "solid-js": "^1.9.20"
+  },
+  "devDependencies": {
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.0",
+    "vite-plugin-solid": "^2.11.17"
+  },
+  "packageManager": "bun@1.4.4"
+}
