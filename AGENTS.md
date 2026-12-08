@@ -31,9 +31,11 @@ bun run format:check   # oxfmt
 ```
 
 `solid/public/assets` and `solid/public/fonts` are copies of the repo folders;
-Vercel does not upload symlink targets, so the deploy needs real files. Refresh
-them and `solid/src/data.ts` (typed `js/data.js` minus the unused `file` field)
-when weapons are added. `solid/vercel.json` pins the build to bun and `dist/`.
+Vercel does not upload symlink targets, so the deploy needs real files. The
+generator refreshes them along with `solid/src/data.ts` (typed `js/data.js`
+minus the unused `file` field), `solid/src/styles.css` (derived from
+`css/style.css` with the font paths rewritten), and the hero-image preload in
+both `index.html` files. `solid/vercel.json` pins the build to bun and `dist/`.
 
 ## Layout
 
@@ -44,7 +46,7 @@ js/
   app.js              bootstrap, rail scroll-spy, 47 lines
   gallery.js          builds the sections and figures, 67 lines
   data.js             GENERATED, do not hand-edit
-tools/generate-data.py  rebuilds data.js from assets/
+tools/generate-data.py  rebuilds data.js from assets/ and syncs solid/
 fonts/                self-hosted Hitmarker woff2 + NOTICE.txt
 assets/               the images, one folder per weapon class
 reference/            the original design file this was built from
@@ -63,8 +65,10 @@ instead, then re-run it.
 3. If the weapon name in the filename reads badly, add its stem to `NAMES` in
    the generator. Unmapped names get derived from the filename automatically
    and are printed back so you can curate them.
-4. Copy the new images into `solid/public/assets/`, mirror the data into
-   `solid/src/data.ts` as typed data, then commit all of it.
+4. That one generator run also writes `solid/src/data.ts`, derives
+   `solid/src/styles.css`, copies `assets/` and `fonts/` into
+   `solid/public/`, and retargets both hero preloads at the new first image.
+   Commit everything it touched.
 
 Empty folders for the classes not yet added: `assets/SMG/`, `assets/Shotgun/`,
 `assets/Marksman/`. The generator skips empty folders, so nothing breaks.
@@ -129,7 +133,8 @@ builds the surface scale; shadows do not read on a dark background.
 
 ## Conventions
 
-- No comments in the code. Names carry the intent.
+- No explanatory comments in the code. Names carry the intent. The CSS tier
+  banners (`Tier 1: primitives` and friends) are the exception.
 - No `transition: all`. List the properties.
 - Only `opacity` and `transform` get animated.
 - Every `<img>` gets `width`, `height` and an inline `aspect-ratio` from the

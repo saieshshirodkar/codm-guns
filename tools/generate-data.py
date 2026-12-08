@@ -8,17 +8,25 @@ curated spelling; anything else falls back to a name derived from the filename
 itself, so dropping new images into an assets/<Folder>/ directory is enough -
 run this and the site picks them up.
 
-Filenames are never renamed or modified. Only js/data.js is written.
+Filenames are never renamed or modified. js/data.js is written, and when the
+solid/ port is present it is synced from the same scan: solid/src/data.ts,
+solid/src/styles.css (derived from css/style.css), solid/public/assets and
+solid/public/fonts copies, and the hero-image preload in both index.html
+files. Run from the repo root; the formatting step needs bun on PATH.
 """
 
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "assets")
 OUT = os.path.join(ROOT, "js", "data.js")
+SOLID = os.path.join(ROOT, "solid")
+SOLID_SRC = os.path.join(SOLID, "src")
 
 # category key -> folder name inside assets/
 CATEGORIES = [
@@ -183,6 +191,98 @@ def image_size(path):
     return None
 
 
+def sync_tree(src, dst):
+    if not os.path.isdir(src):
+        return
+    if os.path.isdir(dst):
+        shutil.rmtree(dst)
+    shutil.copytree(src, dst)
+
+
+def write_solid_data(groups, out_path):
+    stripped = [
+        {
+            "key": g["key"],
+            "category": g["category"],
+            "weapons": [
+                {k: w[k] for k in ("name", "img", "w", "h") if k in w}
+                for w in g["weapons"]
+            ],
+        }
+        for g in groups
+    ]
+    header = (
+        "export interface Weapon {\n"
+        "  name: string;\n"
+        "  img: string;\n"
+        "  w?: number;\n"
+        "  h?: number;\n"
+        "}\n\n"
+        "export interface Group {\n"
+        "  key: string;\n"
+        "  category: string;\n"
+        "  weapons: Weapon[];\n"
+        "}\n\n"
+    )
+    body = (
+        "export const arsenal = "
+        + json.dumps(stripped, indent=2, ensure_ascii=False)
+        + " satisfies Group[];\n"
+    )
+    with open(out_path, "w", encoding="utf-8") as fh:
+        fh.write(header + body)
+
+
+def patch_hero_preload(index_path, first_img):
+    if not first_img or not os.path.isfile(index_path):
+        return
+    with open(index_path, encoding="utf-8") as fh:
+        text = fh.read()
+    new, n = re.subn(r'href="assets/[^"]+"', 'href="' + first_img + '"', text, count=1)
+    if n == 0:
+        print("  warning: no hero preload href found in " + index_path)
+        return
+    if new != text:
+        with open(index_path, "w", encoding="utf-8") as fh:
+            fh.write(new)
+
+
+def sync_solid(groups):
+    sync_tree(ASSETS, os.path.join(SOLID, "public", "assets"))
+    sync_tree(
+        os.path.join(ROOT, "fonts"), os.path.join(SOLID, "public", "fonts")
+    )
+
+    data_ts = os.path.join(SOLID_SRC, "data.ts")
+    write_solid_data(groups, data_ts)
+
+    styles_src = os.path.join(ROOT, "css", "style.css")
+    styles_out = os.path.join(SOLID_SRC, "styles.css")
+    with open(styles_src, encoding="utf-8") as fh:
+        css = fh.read().replace('url("../fonts/', 'url("/fonts/')
+    with open(styles_out, "w", encoding="utf-8") as fh:
+        fh.write(css)
+
+    first_img = groups[0]["weapons"][0]["img"] if groups else None
+    patch_hero_preload(os.path.join(ROOT, "index.html"), first_img)
+    patch_hero_preload(os.path.join(SOLID, "index.html"), first_img)
+
+    if shutil.which("bun"):
+        result = subprocess.run(
+            ["bun", "x", "oxfmt", "--write", data_ts, styles_out],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0:
+            print("  warning: oxfmt failed, solid files left unformatted")
+            print(result.stdout + result.stderr)
+    else:
+        print("  warning: bun not found, solid files left unformatted")
+
+    print("synced solid/")
+
+
 def main():
     if not os.path.isdir(ASSETS):
         raise SystemExit("no assets/ directory at " + ASSETS)
@@ -209,7 +309,12 @@ def main():
                 derived.append(fname)
 
             rel = os.path.relpath(os.path.join(dirpath, fname), ROOT)
-            rel = rel.replace(os.sep, "/").replace(" ", "%20")
+            rel = (
+                rel.replace(os.sep, "/")
+                .replace(" ", "%20")
+                .replace("#", "%23")
+                .replace("?", "%3F")
+            )
 
             size = image_size(os.path.join(dirpath, fname))
             entry = {"name": display, "file": fname, "img": rel}
@@ -235,6 +340,9 @@ def main():
 
     with open(OUT, "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines))
+
+    if os.path.isdir(SOLID_SRC):
+        sync_solid(groups)
 
     for g in groups:
         print("  %-16s %2d" % (g["category"], len(g["weapons"])))

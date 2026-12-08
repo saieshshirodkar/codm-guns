@@ -63,7 +63,7 @@
     transparent 74%
   );
 
-  --rail-bg: color-mix(in srgb, var(--color-bg-primary) 94%, transparent);
+  --rail-bg: color-mix(in srgb, var(--color-bg-glow) 82%, transparent);
   --rail-border: var(--color-border-subtle);
 
   --gap: 24px;
@@ -239,8 +239,6 @@ img {
 
 .shot {
   position: relative;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 351px;
 }
 
 .shot img {
@@ -290,7 +288,7 @@ img {
 
 @media (max-width: 1300px) {
   .layout {
-    display: block;
+    grid-template-columns: minmax(0, 1fr);
     max-width: 824px;
   }
 
@@ -303,6 +301,8 @@ img {
     padding: calc(16px + env(safe-area-inset-top)) 0 12px;
     background: var(--rail-bg);
     border-bottom: 1px solid var(--rail-border);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
   }
 
   .site-title {
@@ -322,7 +322,7 @@ img {
   }
 
   .rail-link {
-    padding: 4px 0;
+    padding: 10px 0;
     white-space: nowrap;
     border-left: 0;
     border-bottom: 2px solid transparent;
@@ -339,7 +339,7 @@ img {
 
   .group {
     margin-top: 52px;
-    scroll-margin-top: 96px;
+    scroll-margin-top: 112px;
   }
 
   .group-title {
